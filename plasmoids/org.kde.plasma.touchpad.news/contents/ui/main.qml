@@ -9,6 +9,9 @@ import "feed.js" as Feed
 PlasmoidItem {
     id: root
 
+    // Feeds come through the touchpad daemon (see FeedFetcher.qml).
+    FeedFetcher { id: fetcher }
+
     // Every headline from every feed, newest first; each has a .feed (its
     // feed's address).
     property var allItems: []
@@ -65,14 +68,10 @@ PlasmoidItem {
         let failed = 0;
         let titles = {};
         feeds.forEach(url => {
-            const xhr = new XMLHttpRequest();
-            xhr.onreadystatechange = () => {
-                if (xhr.readyState !== XMLHttpRequest.DONE)
-                    return;
-                const parsed = xhr.status === 200 ? Feed.parse(xhr.responseXML) : [];
+            fetcher.fetch(url, (parsed, why) => {
                 if (!parsed.length) {
                     failed++;
-                    console.warn("Dashboard News: no headlines from", url, "HTTP", xhr.status);
+                    console.warn("Dashboard News: no headlines from", url, why);
                 }
                 parsed.forEach(i => i.feed = url);
                 if (parsed.length && parsed[0].source)
@@ -82,9 +81,7 @@ PlasmoidItem {
                     feedTitles = titles;
                     finish(collected, failed);
                 }
-            };
-            xhr.open("GET", url);
-            xhr.send();
+            });
         });
     }
 

@@ -10,6 +10,9 @@ import "feed.js" as Feed
 PlasmoidItem {
     id: root
 
+    // Channel feeds come through the touchpad daemon (see FeedFetcher.qml).
+    FeedFetcher { id: fetcher }
+
     // Every video fetched from the subscribed channels, newest first, each
     // tagged with its channelId.  `videos` is what the grid shows: these,
     // less hidden channels, narrowed by the search.
@@ -95,16 +98,6 @@ function onYouTubeIframeAPIReady() {
 }
 setTimeout(function () { if (!ready) report("error:timeout"); }, 15000);
 </script><script src="https://www.youtube.com/iframe_api"></script></body></html>`;
-    }
-
-    function get(url, done) {
-        const xhr = new XMLHttpRequest();
-        xhr.onreadystatechange = () => {
-            if (xhr.readyState === XMLHttpRequest.DONE)
-                done(xhr);
-        };
-        xhr.open("GET", url);
-        xhr.send();
     }
 
     function videoId(link) {
@@ -193,8 +186,7 @@ setTimeout(function () { if (!ready) report("error:timeout"); }, 15000);
             if (next >= channels.length)
                 return;
             const channelId = channels[next++];
-            get("https://www.youtube.com/feeds/videos.xml?channel_id=" + channelId, xhr => {
-                const list = xhr.status === 200 ? Feed.parse(xhr.responseXML) : [];
+            fetcher.fetch("https://www.youtube.com/feeds/videos.xml?channel_id=" + channelId, list => {
                 if (!list.length)
                     failed++;
                 list.forEach(v => v.channelId = channelId);

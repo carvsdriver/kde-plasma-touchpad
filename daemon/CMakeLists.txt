@@ -9,6 +9,7 @@ qt_add_executable(plasma-touchpad-daemon
     KWinScript.cpp
     DashboardManager.cpp
     YouTubeAccount.cpp
+    FeedFetcher.cpp
 )
 
 qt_policy(SET QTP0004 NEW)

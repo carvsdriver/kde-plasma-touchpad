@@ -1,6 +1,7 @@
 #include "DockWatcher.h"
 #include "TouchpadOverlay.h"
 #include "YouTubeAccount.h"
+#include "FeedFetcher.h"
 
 #include <QGuiApplication>
 #include <QCommandLineParser>
@@ -70,6 +71,8 @@ int main(int argc, char *argv[])
     PlasmaTP::TouchpadOverlay overlay;
     // Sign-in for the dashboard Videos widget's subscriptions.
     PlasmaTP::YouTubeAccount youtube;
+    // Feeds for the dashboard widgets (see FeedFetcher.h).
+    PlasmaTP::FeedFetcher feeds;
 
     QObject::connect(&watcher, &PlasmaTP::DockWatcher::dockChanged,
                      [&overlay](PlasmaTP::DockPosition pos) {

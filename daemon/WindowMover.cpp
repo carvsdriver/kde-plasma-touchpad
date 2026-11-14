@@ -200,9 +200,17 @@ void WindowMover::startGuard()
     // Guarded: application windows and their dialogs, and plasmashell's
     // settings windows (a widget's settings dialog would open beside the
     // dashboard widget on eDP-2, often taller than the space there).  Not
-    // guarded: this daemon's own surfaces, and panels, widget popups, OSDs
-    // and the like (not normal or dialog windows, not moveable, or - for
+    // guarded: this daemon's own surfaces, and panels, widget popups and
+    // the like (not normal or dialog windows, not moveable, or - for
     // plasmashell - not shown in the taskbar).
+    //
+    // Notification popups and OSDs (volume, brightness) are moved too, in
+    // their own way: Plasma puts them on the primary screen, which is eDP-2
+    // (it must stay screen 0 for the dashboard; see DashboardManager), so
+    // they would cover the touchpad or the dashboard.  Each is shifted to the
+    // same place on eDP-1, measured from the edge it is nearest to, so a
+    // stack of popups keeps its spacing.  Plasma re-places popups as others
+    // come and go, so they are followed on every geometry change.
     //
     // A drag is only checked once it ends: fighting an interactive move
     // from a script makes the window jitter.  A window that lands on eDP-2
@@ -266,7 +274,34 @@ void WindowMover::startGuard()
             }
         }
 
+        function isPopup(w) {
+            return w.notification || w.criticalNotification || w.onScreenDisplay;
+        }
+
+        // Move a notification popup or OSD from eDP-2 to the same place on
+        // eDP-1, within its usable area (clear of panels).
+        function placePopup(w) {
+            if (w.deleted || !w.output || w.output.name !== BOTTOM)
+                return;
+            var top = topOutput();
+            if (!top)
+                return;
+            var from = w.output.geometry;
+            var area = workspace.clientArea(KWin.PlacementArea, top, workspace.currentDesktop);
+            var g = w.frameGeometry;
+            var y = (g.y + g.height / 2 < from.y + from.height / 2)
+                ? area.y + (g.y - from.y)                                        // from the top
+                : area.y + area.height - (from.y + from.height - g.y);          // from the bottom
+            y = Math.max(area.y, Math.min(y, area.y + area.height - g.height));
+            w.frameGeometry = { x: g.x, y: y, width: g.width, height: g.height };
+        }
+
         function watch(w) {
+            if (isPopup(w)) {
+                w.frameGeometryChanged.connect(function () { placePopup(w); });
+                placePopup(w);
+                return;
+            }
             if (!guarded(w))
                 return;
             w.interactiveMoveResizeFinished.connect(function () { check(w); });
